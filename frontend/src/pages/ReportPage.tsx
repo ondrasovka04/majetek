@@ -194,6 +194,8 @@ const ReportPage = () => {
               fileUrl={pdfUrl}
               plugins={[defaultLayoutPluginInstance]}
               defaultScale={1.5}
+              // Mitigace GHSA-wgrm-67xf-hhpq: pdf.js 3.x nesmí přes eval spustit kód z škodlivého PDF
+              transformGetDocumentParams={(params) => Object.assign(params, { isEvalSupported: false })}
             />
           </div>
         </Worker>
