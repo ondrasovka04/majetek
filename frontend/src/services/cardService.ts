@@ -15,16 +15,18 @@ export const getCards = async (): Promise<Card[]> => {
   }));
 };
 
+/** Dates must be sent as local "yyyy-MM-dd"; JSON.stringify would convert them to UTC and shift the day. */
+const serializeFilters = (filters: CardFilterQuery) =>
+  Object.fromEntries(
+    Object.entries(filters).map(([key, value]) => [key, value instanceof Date ? toIsoDateString(value) : value]),
+  );
+
 export const filterCards = async (filters: CardFilterQuery): Promise<Card[]> => {
   const params: Record<string, string> = {};
 
-  Object.entries(filters).forEach(([key, value]) => {
+  Object.entries(serializeFilters(filters)).forEach(([key, value]) => {
     if (value !== undefined && value !== null && value !== "") {
-      if (value instanceof Date) {
-        params[key] = toIsoDateString(value)!;
-      } else {
-        params[key] = String(value);
-      }
+      params[key] = String(value);
     }
   });
 
@@ -36,7 +38,7 @@ export const filterCards = async (filters: CardFilterQuery): Promise<Card[]> => 
 };
 
 export const printCards = async (query: CardFilterQuery, cloudPrint: boolean): Promise<string | void> => {
-  const res = await authorizedRequest.post(`/card/print?printCloud=${cloudPrint}`, query);
+  const res = await authorizedRequest.post(`/card/print?printCloud=${cloudPrint}`, serializeFilters(query));
 
   if (!cloudPrint) {
     const blob = new Blob([res.data], { type: "application/octet-stream" });
@@ -48,7 +50,7 @@ export const printCards = async (query: CardFilterQuery, cloudPrint: boolean): P
 };
 
 export const exportCardsExcel = async (query: CardFilterQuery): Promise<void> => {
-  const res = await authorizedRequest.post("/card/export-excel", query, {
+  const res = await authorizedRequest.post("/card/export-excel", serializeFilters(query), {
     responseType: "blob",
   });
 
